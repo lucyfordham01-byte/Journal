@@ -102,6 +102,7 @@ dialog form div{display:flex;gap:8px;flex-wrap:wrap}
    <button class="ic" id="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 12h-3"/></svg></button>
    <button class="ic" id="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 12h3"/></svg></button>
    <button class="ic" id="finger" aria-pressed="false" aria-label="Draw with finger" title="Draw with finger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14V4.500a1.500 1.500 0 013 0V11l6 1.500c1 .300 1.500 1 1.300 2L18 21H11l-5-6c0-2 2-2 3-1z"/></svg></button>
+   <button class="ic" id="export" aria-label="Export PDF" title="Export PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 17v4h16v-4"/></svg></button>
    <button class="ic" id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.500"/><path d="M15 15l6 6M7 10h6"/></svg></button>
    <button class="ic" id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.500"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg></button>
    <label title="Page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg><input type="number" id="goto" min="1" value="1" aria-label="Page"><span id="count" class="muted"></span></label>
@@ -122,6 +123,9 @@ dialog form div{display:flex;gap:8px;flex-wrap:wrap}
  <div id="pages"></div>
 </section>
 <div id="toast" role="status" hidden></div>
+<dialog id="xdlg" aria-label="Export PDF">
+ <form method="dialog"><p id="xmsg"></p><div><button type="button" id="xsave" class="main">Save PDF</button><button>Close</button></div></form>
+</dialog>
 <dialog id="tdlg" aria-label="Text box">
  <form method="dialog">
   <textarea id="tval" rows="4" placeholder="Type here" aria-label="Text"></textarea>
@@ -136,6 +140,7 @@ dialog form div{display:flex;gap:8px;flex-wrap:wrap}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const COLOURS=['#1b1b1f','#1f3fae','#0e7c66','#2e8b2e','#c62828','#e0662a','#8e3fb0','#d6458a','#ffe14d','#7ee8a2','#8fd3ff','#ffb3d1'];
@@ -341,7 +346,9 @@ addEventListener('scroll',()=>{if($('#reader').hidden||document.activeElement===
 $('#back').onclick=()=>{trail=[];$('#return').hidden=true;io.disconnect();$('#pages').textContent='';$('#reader').hidden=true;$('#home').hidden=false;shelf()};
 
 /* Dropbox sync: only works on your own web address (see APP_KEY) */
-const APP_KEY='gam71ezyb7rprk7';
+/* the preview can't sync or save files, only the website can */
+const HOSTED=!/claude/.test(location.hostname);
+const APP_KEY=HOSTED?'gam71ezyb7rprk7':'';
 const API='https://api.dropboxapi.com/',CONTENT='https://content.dropboxapi.com/2/files/';
 const HERE=location.origin+location.pathname.replace(/index\.html$/,'');
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -433,6 +440,31 @@ async function startSync(){
   if(q.has('code')&&k&&q.get('state')===k.st)try{await grant({grant_type:'authorization_code',code:q.get('code'),redirect_uri:HERE,code_verifier:k.v})}catch(e){}}
  status('',auth?'Signed in to Dropbox.':'Tap the cloud to sign in to Dropbox.');sync()}
 
+/* export: the original PDF with writing layered on top, so its links still work */
+function layer(P,types){const r=Math.min(2.5,2600/Math.max(P.w,P.h)),c=document.createElement('canvas');c.width=P.w*r;c.height=P.h*r;const g=c.getContext('2d');g.scale(r,r);
+ P.strokes.forEach(s=>{if(!types.includes(s.t))return;s.t==='text'?words(P,g,s):line(g,s)});return c.toDataURL('image/png')}
+async function buildPDF(b,d){
+ await chain;
+ const out=await PDFLib.PDFDocument.load(b.data.slice(0)),sheets=out.getPages();
+ for(let i=0;i<d.numPages;i++){
+  const strokes=(await db('ink','get',b.id+':'+i))?.s;if(!strokes?.length)continue;
+  const pg=await d.getPage(i+1),vp=pg.getViewport({scale:1}),[x,y]=vp.convertToPdfPoint(0,vp.height),P={w:vp.width,h:vp.height,strokes};
+  for(const [types,blendMode] of [[['hl'],PDFLib.BlendMode.Multiply],[['pen','text'],PDFLib.BlendMode.Normal]]){
+   if(!strokes.some(s=>types.includes(s.t)))continue;
+   sheets[i].drawImage(await out.embedPng(layer(P,types)),{x,y,width:vp.width,height:vp.height,rotate:PDFLib.degrees(vp.rotation),blendMode})}}
+ return out.save()}
+let ready;
+$('#export').onclick=async()=>{
+ if(!HOSTED)return toast('Export works on your own website, not in this preview.');
+ if(!window.PDFLib)return toast("The export tool didn't load. Check your connection and refresh.");
+ const b=book;toast('Making your PDF…');
+ try{ready=new File([await buildPDF(b,doc)],b.name.replace(/[\\/:*?"<>|]/g,' ')+' (my writing).pdf',{type:'application/pdf'})}
+ catch(e){return toast("This PDF couldn't be exported. It may be locked by its maker.")}
+ $('#xmsg').textContent=ready.name+' is ready.';$('#xdlg').showModal()};
+$('#xsave').onclick=async()=>{
+ /* phones and tablets use the share sheet; computers download */
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[ready]})){try{await navigator.share({files:[ready]})}catch(e){if(e.name!=='AbortError')toast("Couldn't open the share menu.")}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(ready);a.download=ready.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);$('#xdlg').close()};
 if(window.pdfjsLib){favs();shelf();startSync()}else toast("The PDF reader didn't load. Check your connection and refresh.");
 </script>
 
