@@ -32,7 +32,7 @@ input[type=number]{width:64px;background:var(--bar);border:1px solid var(--line)
 #home{max-width:620px;margin:0 auto;padding:40px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 h1{font:400 34px/1.2 var(--h);margin:0 0 8px}
 #books{display:grid;gap:8px;margin-top:24px}
-.book{display:flex;gap:8px}.book button:first-child{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere;font-family:var(--h);font-size:18px;padding:14px}
+.book{display:flex;gap:8px}.book>button{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere;font-family:var(--h);font-size:18px;padding:14px}
 #pages{padding:16px;overflow-x:auto;min-height:60vh}
 .page{position:relative;margin:0 auto 14px;background:#fff;box-shadow:0 1px 5px #0004;touch-action:pan-x pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .page canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -54,10 +54,10 @@ header .ic[aria-pressed="true"]{background:var(--c);color:#fff;box-shadow:0 3px 
 [data-tool="text"].ic{--c:#0f7b6c}[data-tool="hand"].ic{--c:#b8501c}#finger.ic{--c:#8b3fb8}
 #books{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px}
 .book{flex-direction:column;gap:6px}
-.book button:first-child{flex:none;aspect-ratio:3/4;position:relative;display:grid;place-items:center;text-align:center;border:0;border-radius:6px 16px 16px 6px;background:var(--cover);box-shadow:inset 14px 0 0 #0002,0 6px 14px #2b215433;padding:14px 14px 14px 24px;color:#2b2154}
-.book button:first-child::after{content:"";position:absolute;top:0;bottom:0;right:16px;width:7px;background:#2b215433}
+.book>button{flex:none;aspect-ratio:3/4;position:relative;display:grid;place-items:center;text-align:center;border:0;border-radius:6px 16px 16px 6px;background:var(--cover);box-shadow:inset 14px 0 0 #0002,0 6px 14px #2b215433;padding:14px 14px 14px 24px;color:#2b2154}
+.book>button::after{content:"";position:absolute;top:0;bottom:0;right:16px;width:7px;background:#2b215433}
 .book span{background:#fffdf8;border-radius:8px;padding:8px 10px;max-width:100%;overflow:hidden;overflow-wrap:anywhere;font:500 16px/1.25 var(--h);position:relative;z-index:1}
-.book button+button{background:transparent;border:0;color:var(--muted);min-height:32px;font-size:13px}
+
 #syncbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
 .cloud[data-state="ok"]{--c:#1d7a45;color:#1d7a45}.cloud[data-state="bad"]{--c:#c62828;color:#c62828}
 .cloud[data-state="busy"] svg{animation:pulse 1s infinite alternate}
@@ -76,6 +76,7 @@ dialog input:not([type]){font:inherit;font-size:16px;color:inherit;background:va
 #thumbs button{padding:4px;display:grid;gap:4px;justify-items:center;align-content:start}
 #thumbs canvas{width:100%;height:auto;background:#fff;box-shadow:0 1px 4px #0003}
 #thumbs button.here{outline:3px solid var(--accent)}
+#covers .sw{width:40px;height:40px}
 #stickers button{font-size:28px;width:52px;height:52px;padding:0}
 /* on phones each toolbar row swipes sideways instead of stacking */
 @media (max-width:600px){header .row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}header .row>*,header .row span>*{flex:none}}
@@ -176,6 +177,9 @@ dialog form div{display:flex;gap:8px;flex-wrap:wrap}
   <div><button value="ok" class="main">Move</button><button value="cancel">Cancel</button></div>
  </form>
 </dialog>
+<dialog id="cdlg" aria-label="Cover colour">
+ <form method="dialog"><p>Cover colour</p><div id="covers"></div><label>Or pick any colour <input type="color" id="ccol"></label><div><button>Close</button></div></form>
+</dialog>
 <dialog id="xdlg" aria-label="Export PDF">
  <form method="dialog"><p id="xmsg"></p><div><button type="button" id="xsave" class="main">Save PDF</button><button>Close</button></div></form>
 </dialog>
@@ -213,7 +217,12 @@ async function db(store,op,...args){const d=await dbp;
  return new Promise((res,rej)=>{const t=d.transaction(store,op.startsWith('get')?'readonly':'readwrite'),r=t.objectStore(store)[op](...args);t.oncomplete=()=>res(r.result);t.onerror=t.onabort=()=>rej(t.error)})}
 
 /* shelf */
-const COVERS=['#ff9fbd','#ffcf6e','#8fdcae','#8fd0ff','#c3acff','#ffab8a'];
+const COVERS=['#ff9fbd','#ffcf6e','#8fdcae','#8fd0ff','#c3acff','#ffab8a','#f2737f','#5fc9c4','#c9dc74','#8fa2ee','#d8b79a','#b9c2d0'];
+const coverOf=b=>b.color||COVERS[[...b.id].reduce((h,c)=>h+c.charCodeAt(0),0)%6];
+function paintCover(b){const d=$('#cdlg'),box=$('#covers');box.textContent='';
+ const pick=async c=>{d.close();await saveMeta(b.id,{color:c});shelf()};
+ for(const c of COVERS){const s=document.createElement('button');s.type='button';s.className='sw';s.style.background=c;s.setAttribute('aria-label','Cover colour '+c);s.setAttribute('aria-pressed',c===coverOf(b));s.onclick=()=>pick(c);box.append(s)}
+ $('#ccol').value=coverOf(b);$('#ccol').onchange=e=>pick(e.target.value);d.showModal()}
 /* a removed book stays as a small marker so other devices remove it too */
 async function bury(b){const ids=orderOf(b).map(e=>e.id);await db('books','put',{id:b.id,name:b.name,pages:b.pages,deleted:true},b.id);for(const i of ids)await db('ink','delete',b.id+':'+i)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -224,16 +233,17 @@ async function shelf(){const list=(await db('books','getAll')).filter(b=>!b.dele
  const names=[...new Set(list.map(b=>b.folder).filter(Boolean))].sort();if(!names.includes(folder))folder='';
  if(names.length)for(const f of ['',...names]){const c=document.createElement('button');c.type='button';c.textContent=f||'All journals';c.setAttribute('aria-pressed',f===folder);c.onclick=()=>{folder=f;shelf()};bar.append(c)}
  for(const b of list.filter(b=>!folder||b.folder===folder)){const row=document.createElement('div');row.className='book';
-  const o=document.createElement('button');const n=document.createElement('span');n.textContent=b.name;o.append(n);o.style.setProperty('--cover',COVERS[[...b.id].reduce((h,c)=>h+c.charCodeAt(0),0)%COVERS.length]);o.onclick=()=>open(b);
-  const tools=document.createElement('div'),m=document.createElement('button'),x=document.createElement('button');m.textContent='Folder';x.textContent='Remove';
+  const o=document.createElement('button');const n=document.createElement('span');n.textContent=b.name;o.append(n);o.style.setProperty('--cover',coverOf(b));o.onclick=()=>open(b);
+  const tools=document.createElement('div'),m=document.createElement('button'),x=document.createElement('button'),k=document.createElement('button');k.textContent='Colour';k.onclick=()=>paintCover(b);m.textContent='Folder';x.textContent='Remove';
   m.onclick=()=>moveBook(b,names);
   x.onclick=async()=>{if(x.textContent==='Remove'){x.textContent='Tap again to delete';return}
    await bury(b);shelf();soon()};
-  tools.append(m,x);row.append(o,tools);box.append(row)}}
+  tools.append(k,m,x);row.append(o,tools);box.append(row)}}
 function moveBook(b,names){const d=$('#fdlg'),sel=$('#fsel');sel.textContent='';sel.add(new Option('No folder',''));names.forEach(n=>sel.add(new Option(n,n)));sel.value=b.folder||'';$('#fnew').value='';d.returnValue='';
  d.onclose=async()=>{if(d.returnValue!=='ok')return;await saveMeta(b.id,{folder:$('#fnew').value.trim()||sel.value});shelf()};d.showModal()}
 async function add(name,data){
- try{const doc=await load(data);const b={id:uid(),name,data,pages:doc.numPages};if(folder){b.folder=folder;b.mt=Date.now()}
+ try{const doc=await load(data);const b={id:uid(),name,data,pages:doc.numPages};if(folder)b.folder=folder;
+  const used=(await db('books','getAll')).filter(o=>!o.deleted).map(coverOf);b.color=[...COVERS].sort((x,y)=>used.filter(c=>c===x).length-used.filter(c=>c===y).length)[0];b.mt=Date.now()
   try{await db('books','put',b,b.id)}catch(e){mem.books.set(b.id,b);toast("This PDF couldn't be saved. The device may be out of space.")}
   open(b);soon()}catch(e){toast("That file couldn't be opened. Check it is a PDF without a password.")}}
 const load=data=>pdfjsLib.getDocument({data:data.slice(0),isEvalSupported:false}).promise;
@@ -560,9 +570,9 @@ async function mergeMeta(id,m){let moved=false;const out=await lock(async()=>{co
    if(b.mt&&b.mt!==b.mb){const order=[...orderOf({...b,order:m.order})];
      orderOf(b).forEach((n,i,all)=>{if(order.some(o=>o.id===n.id))return;const at=order.findIndex(o=>o.id===all[i-1]?.id);order.splice(at<0?order.length:at+1,0,n)});
      Object.assign(b,{order,marks:[...new Set([...(m.marks||[]),...(b.marks||[])])],mt:Date.now()})}
-   else Object.assign(b,{order:m.order,marks:m.marks,folder:m.folder,mt:m.mt});
+   else Object.assign(b,{order:m.order,marks:m.marks,folder:m.folder,color:m.color,mt:m.mt});
    b.mb=m.mt;moved=before!==JSON.stringify(orderOf(b));await db('books','put',b,id);
-   if(book?.id===id)Object.assign(book,{order:b.order,marks:b.marks,folder:b.folder,mt:b.mt,mb:b.mb})}
+   if(book?.id===id)Object.assign(book,{order:b.order,marks:b.marks,folder:b.folder,color:b.color,mt:b.mt,mb:b.mb})}
   return b});
  if(moved&&book?.id===id&&!$('#reader').hidden)await relayout(+$('#goto').value-1);
  return out}
@@ -587,7 +597,7 @@ async function syncBook(id,L,files){
    await db('ink','put',c,key);refresh(id,i,c.s)}
   if(c){ink[i]={s:c.s,t:c.t};if(c.t!==c.base)push=true}});
  let etag=meta?.rev;
- if(push){const item=await putJSON(id+'.json',{id,name:L.name,pages:L.pages,ink,meta:{order:M.order,marks:M.marks,folder:M.folder,mt:M.mt}},etag);
+ if(push){const item=await putJSON(id+'.json',{id,name:L.name,pages:L.pages,ink,meta:{order:M.order,marks:M.marks,folder:M.folder,color:M.color,mt:M.mt}},etag);
   if(!item){again=true;return}etag=item.rev;
   await lock(async()=>{const b=await db('books','get',id);if(b&&!b.deleted)await db('books','put',{...b,mb:M.mt},id)});
   for(const i of nums)if(ink[i])await lock(async()=>{const c=await db('ink','get',id+':'+i);if(c)await db('ink','put',{...c,base:ink[i].t},id+':'+i)})}
