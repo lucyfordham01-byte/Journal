@@ -62,6 +62,23 @@ header .ic[aria-pressed="true"]{background:var(--c);color:#fff;box-shadow:0 3px 
 .cloud[data-state="ok"]{--c:#1d7a45;color:#1d7a45}.cloud[data-state="bad"]{--c:#c62828;color:#c62828}
 .cloud[data-state="busy"] svg{animation:pulse 1s infinite alternate}
 @keyframes pulse{to{opacity:.3}}
+#folders{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#folders button[aria-pressed="true"]{background:var(--accent);color:var(--on)}
+.book div{display:flex;justify-content:center}
+.book div button{background:transparent;border:0;color:var(--muted);min-height:32px;font-size:13px}
+[data-tool="lasso"].ic{--c:#4a55c7}[data-tool="shape"].ic{--c:#0d6e8f}#stick.ic{--c:#b23a82}
+#mini{position:fixed;z-index:8;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));display:flex;gap:4px;padding:5px;background:var(--bar);border-radius:16px;box-shadow:0 3px 14px #0004}
+#mini button[aria-pressed="true"]{background:var(--accent);color:var(--on)}
+body.focus header{display:none}
+#pdlg{width:min(640px,calc(100% - 32px));max-height:85vh}
+dialog input:not([type]){font:inherit;font-size:16px;color:inherit;background:var(--bar);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+#thumbs{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
+#thumbs button{padding:4px;display:grid;gap:4px;justify-items:center;align-content:start}
+#thumbs canvas{width:100%;height:auto;background:#fff;box-shadow:0 1px 4px #0003}
+#thumbs button.here{outline:3px solid var(--accent)}
+#stickers button{font-size:28px;width:52px;height:52px;padding:0}
+/* on phones each toolbar row swipes sideways instead of stacking */
+@media (max-width:600px){header .row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}header .row>*,header .row span>*{flex:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .ic{width:40px;height:40px;padding:0;display:inline-grid;place-items:center}
 svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -85,6 +102,7 @@ dialog form div{display:flex;gap:8px;flex-wrap:wrap}
   <input type="file" id="file" accept="application/pdf,.pdf" hidden>
  </div>
  <div id="syncbar"><button class="ic cloud" id="sync1" aria-label="Sync with Dropbox" title="Sync with Dropbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19a5 5 0 01-.6-9.96A6 6 0 0118 10.5a4.3 4.3 0 01-.5 8.500z"/></svg></button><span id="status" class="muted" role="status"></span><button id="signout" hidden>Sign out</button></div>
+ <div id="folders"></div>
  <div id="books"></div>
 </main>
 
@@ -94,14 +112,19 @@ dialog form div{display:flex;gap:8px;flex-wrap:wrap}
    <button class="ic" id="back" aria-label="Back to shelf" title="Back to shelf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-.8 3 15.5-3.5.8z"/></svg></button>
    <button class="ic cloud" id="sync2" aria-label="Sync with Dropbox" title="Sync with Dropbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19a5 5 0 01-.6-9.96A6 6 0 0118 10.5a4.3 4.3 0 01-.5 8.500z"/></svg></button>
    <button class="ic" id="return" hidden aria-label="Back to previous notebook" title="Back to previous notebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l-6 6 6 6M4 12h16"/></svg></button>
+   <button class="ic" id="pagesb" aria-label="Pages and bookmarks" title="Pages and bookmarks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v7H4zM14 4h6v7h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
    <button class="ic" data-tool="pen" aria-label="Pen" title="Pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4"/></svg></button>
    <button class="ic" data-tool="hl" aria-label="Highlighter" title="Highlighter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 13l7-9 5 4-7 9zM9 13l-2 4 3 2 4-2M3 21h9"/></svg></button>
    <button class="ic" data-tool="erase" aria-label="Eraser" title="Eraser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15L13 5l7 7-8 8H8zM8.5 9.5l7 7M12 20h9"/></svg></button>
    <button class="ic" data-tool="text" aria-label="Text box" title="Text box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8V5h14v3M12 5v14M9 19h6"/></svg></button>
+   <button class="ic" data-tool="lasso" aria-label="Lasso: select and move" title="Lasso: select and move"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="9" rx="9" ry="6" stroke-dasharray="3 3"/><path d="M8 14c-2 2 1 4-1 7"/></svg></button>
+   <button class="ic" data-tool="shape" aria-label="Lines and shapes" title="Lines and shapes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3z"/><circle cx="17" cy="17" r="4"/><path d="M14 9l7-6"/></svg></button>
+   <button class="ic" id="stick" aria-label="Stickers and photos" title="Stickers and photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 109 9c-5 0-9-4-9-9zM12 3c5 0 9 4 9 9M8 14c2 3 5 3 7 1"/></svg></button>
    <button class="ic" data-tool="hand" aria-label="Scroll and follow links" title="Scroll and follow links"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5a1.5 1.5 0 013 0v6-7a1.5 1.5 0 013 0v7-5.500a1.500 1.500 0 013 0V12v-3a1.500 1.500 0 013 0v6c0 4-3 7-7 7s-5-2-8-8c0-2 2-2 3-1z"/></svg></button>
    <button class="ic" id="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 12h-3"/></svg></button>
    <button class="ic" id="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 12h3"/></svg></button>
    <button class="ic" id="finger" aria-pressed="false" aria-label="Draw with finger" title="Draw with finger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14V4.500a1.500 1.500 0 013 0V11l6 1.500c1 .300 1.500 1 1.300 2L18 21H11l-5-6c0-2 2-2 3-1z"/></svg></button>
+   <button class="ic" id="full" aria-label="Full screen writing" title="Full screen writing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
    <button class="ic" id="export" aria-label="Export PDF" title="Export PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 17v4h16v-4"/></svg></button>
    <button class="ic" id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.500"/><path d="M15 15l6 6M7 10h6"/></svg></button>
    <button class="ic" id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.500"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg></button>
@@ -119,10 +142,40 @@ dialog form div{display:flex;gap:8px;flex-wrap:wrap}
    <button class="ic" data-erase="stroke" aria-label="Erase whole stroke" title="Erase whole stroke"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16c4-12 6 6 10-4M15 4l6 6M21 4l-6 6"/></svg></button><button class="ic" data-erase="part" aria-label="Erase just part" title="Erase just part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14c2-5 4-5 6-2M16 13c2 3 4 2 6-2"/><circle cx="12" cy="13" r="3" stroke-dasharray="2 2"/></svg></button>
    <label title="Eraser size"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="14" r="3"/><circle cx="16" cy="11" r="6"/></svg><input type="range" id="esize" min="4" max="50" aria-label="Eraser size"></label>
   </div>
+  <div class="row" id="shopts" hidden>
+   <button class="ic" data-shape="line" aria-label="Straight line" title="Straight line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L19 5"/></svg></button><button class="ic" data-shape="rect" aria-label="Box" title="Box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"/></svg></button><button class="ic" data-shape="oval" aria-label="Circle or oval" title="Circle or oval"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg></button>
+  </div>
+  <div class="row" id="sopts" hidden>
+   <button class="ic" data-sel="smaller" aria-label="Make smaller" title="Make smaller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button class="ic" data-sel="bigger" aria-label="Make bigger" title="Make bigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><input type="color" id="selcol" aria-label="Change colour" title="Change colour"><button class="ic" data-sel="delete" aria-label="Delete" title="Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg></button><button class="ic" data-sel="done" aria-label="Done" title="Done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg></button>
+  </div>
  </header>
  <div id="pages"></div>
 </section>
 <div id="toast" role="status" hidden></div>
+<div id="mini" hidden><button class="ic" id="unfull" aria-label="Show toolbar" title="Show toolbar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><button class="ic" data-tool="pen" aria-label="Pen" title="Pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4"/></svg></button><button class="ic" data-tool="hl" aria-label="Highlighter" title="Highlighter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 13l7-9 5 4-7 9zM9 13l-2 4 3 2 4-2M3 21h9"/></svg></button><button class="ic" data-tool="erase" aria-label="Eraser" title="Eraser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15L13 5l7 7-8 8H8zM8.5 9.5l7 7M12 20h9"/></svg></button><button class="ic" id="miniundo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 12h-3"/></svg></button></div>
+<dialog id="pdlg" aria-label="Pages">
+ <form method="dialog">
+  <div><button type="button" id="tall">All pages</button><button type="button" id="tmarks">Bookmarks</button><button>Close</button></div>
+  <div><button type="button" id="mark"></button><button type="button" id="dup">Duplicate page</button><button type="button" id="delpage">Delete added page</button></div>
+  <div><span>New page:</span><button type="button" data-tpl="lined">Lined</button><button type="button" data-tpl="dots">Dotted</button><button type="button" data-tpl="plain">Plain</button></div>
+  <p id="nomarks" class="muted">No bookmarks yet. Go to a page and tap "Bookmark this page".</p>
+  <div id="thumbs"></div>
+ </form>
+</dialog>
+<dialog id="kdlg" aria-label="Stickers and photos">
+ <form method="dialog">
+  <div id="stickers"></div>
+  <div><button type="button" id="photo" class="main">Add a photo</button><button>Close</button></div>
+  <input type="file" id="pfile" accept="image/*" hidden>
+ </form>
+</dialog>
+<dialog id="fdlg" aria-label="Folder">
+ <form method="dialog">
+  <label>Folder <select id="fsel"></select></label>
+  <label>Or a new folder <input id="fnew" maxlength="40"></label>
+  <div><button value="ok" class="main">Move</button><button value="cancel">Cancel</button></div>
+ </form>
+</dialog>
 <dialog id="xdlg" aria-label="Export PDF">
  <form method="dialog"><p id="xmsg"></p><div><button type="button" id="xsave" class="main">Save PDF</button><button>Close</button></div></form>
 </dialog>
@@ -144,7 +197,7 @@ dialog form div{display:flex;gap:8px;flex-wrap:wrap}
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const COLOURS=['#1b1b1f','#1f3fae','#0e7c66','#2e8b2e','#c62828','#e0662a','#8e3fb0','#d6458a','#ffe14d','#7ee8a2','#8fd3ff','#ffb3d1'];
-let S={tool:'pen',pen:{c:'#1f3fae',w:2,a:1},hl:{c:'#ffe14d',w:14,a:.45},erase:'stroke',esize:12,finger:false,favs:[],text:{c:'#1b1b1f',size:18}};
+let S={tool:'pen',pen:{c:'#1f3fae',w:2,a:1},hl:{c:'#ffe14d',w:14,a:.45},erase:'stroke',esize:12,shape:'line',finger:false,favs:[],text:{c:'#1b1b1f',size:18}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('shelf')||'{}'))}catch(e){}
 const prefs=()=>JSON.stringify([S.favs,S.pen,S.hl,S.text,S.esize]);let seen=prefs();
 const keep=()=>{if(prefs()!==seen){seen=prefs();S.t=Date.now()}try{localStorage.setItem('shelf',JSON.stringify(S))}catch(e){}};
@@ -162,16 +215,25 @@ async function db(store,op,...args){const d=await dbp;
 /* shelf */
 const COVERS=['#ff9fbd','#ffcf6e','#8fdcae','#8fd0ff','#c3acff','#ffab8a'];
 /* a removed book stays as a small marker so other devices remove it too */
-async function bury(b){await db('books','put',{id:b.id,name:b.name,pages:b.pages,deleted:true},b.id);for(let i=0;i<b.pages;i++)await db('ink','delete',b.id+':'+i)}
-async function shelf(){const list=await db('books','getAll'),box=$('#books');box.textContent='';
- for(const b of list.filter(b=>!b.deleted)){const row=document.createElement('div');row.className='book';
+async function bury(b){const ids=orderOf(b).map(e=>e.id);await db('books','put',{id:b.id,name:b.name,pages:b.pages,deleted:true},b.id);for(const i of ids)await db('ink','delete',b.id+':'+i)}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const orderOf=b=>b.order||Array.from({length:b.pages},(_,i)=>({id:i,src:i}));
+let folder='';
+async function saveMeta(id,change){await lock(async()=>{const b=await db('books','get',id);if(!b||b.deleted)return;Object.assign(b,change);b.mt=Math.max(Date.now(),(b.mt||0)+1);await db('books','put',b,id);if(book?.id===id)Object.assign(book,change,{mt:b.mt})});soon()}
+async function shelf(){const list=(await db('books','getAll')).filter(b=>!b.deleted),box=$('#books'),bar=$('#folders');box.textContent='';bar.textContent='';
+ const names=[...new Set(list.map(b=>b.folder).filter(Boolean))].sort();if(!names.includes(folder))folder='';
+ if(names.length)for(const f of ['',...names]){const c=document.createElement('button');c.type='button';c.textContent=f||'All journals';c.setAttribute('aria-pressed',f===folder);c.onclick=()=>{folder=f;shelf()};bar.append(c)}
+ for(const b of list.filter(b=>!folder||b.folder===folder)){const row=document.createElement('div');row.className='book';
   const o=document.createElement('button');const n=document.createElement('span');n.textContent=b.name;o.append(n);o.style.setProperty('--cover',COVERS[[...b.id].reduce((h,c)=>h+c.charCodeAt(0),0)%COVERS.length]);o.onclick=()=>open(b);
-  const x=document.createElement('button');x.textContent='Remove';
+  const tools=document.createElement('div'),m=document.createElement('button'),x=document.createElement('button');m.textContent='Folder';x.textContent='Remove';
+  m.onclick=()=>moveBook(b,names);
   x.onclick=async()=>{if(x.textContent==='Remove'){x.textContent='Tap again to delete';return}
    await bury(b);shelf();soon()};
-  row.append(o,x);box.append(row)}}
+  tools.append(m,x);row.append(o,tools);box.append(row)}}
+function moveBook(b,names){const d=$('#fdlg'),sel=$('#fsel');sel.textContent='';sel.add(new Option('No folder',''));names.forEach(n=>sel.add(new Option(n,n)));sel.value=b.folder||'';$('#fnew').value='';d.returnValue='';
+ d.onclose=async()=>{if(d.returnValue!=='ok')return;await saveMeta(b.id,{folder:$('#fnew').value.trim()||sel.value});shelf()};d.showModal()}
 async function add(name,data){
- try{const doc=await load(data);const b={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,data,pages:doc.numPages};
+ try{const doc=await load(data);const b={id:uid(),name,data,pages:doc.numPages};if(folder){b.folder=folder;b.mt=Date.now()}
   try{await db('books','put',b,b.id)}catch(e){mem.books.set(b.id,b);toast("This PDF couldn't be saved. The device may be out of space.")}
   open(b);soon()}catch(e){toast("That file couldn't be opened. Check it is a PDF without a password.")}}
 const load=data=>pdfjsLib.getDocument({data:data.slice(0),isEvalSupported:false}).promise;
@@ -202,24 +264,32 @@ $('#sample').onclick=()=>add('Sample planner',samplePDF());
 let book,doc,pages=[],zoom=1,undo=[],redo=[],io;
 async function open(b){
  try{book=b;doc=await load(b.data)}catch(e){toast("Couldn't open this journal.");return}
- undo=[];redo=[];zoom=1;$('#home').hidden=true;$('#reader').hidden=false;
- $('#count').textContent='/ '+doc.numPages;$('#goto').max=doc.numPages;$('#goto').value=1;
+ undo=[];redo=[];sel=null;zoom=1;$('#home').hidden=true;$('#reader').hidden=false;
+ $('#goto').value=1;
  await layout();window.scrollTo(0,0);ui()}
 async function layout(){
  io?.disconnect();const box=$('#pages');box.textContent='';pages=[];
  const first=(await doc.getPage(1)).getViewport({scale:1});
  io=new IntersectionObserver(es=>es.forEach(e=>{const P=pages[e.target.dataset.i];P.near=e.isIntersecting;P.near?render(P):drop(P)}),{rootMargin:'900px 0px'});
- for(let i=0;i<doc.numPages;i++){const el=document.createElement('div');el.className='page';el.dataset.i=i;
-  const P={i,el,w:first.width,h:first.height,strokes:null,links:[]};pages.push(P);size(P);box.append(el);bind(P);io.observe(el)}}
+ orderOf(book).forEach((n,i)=>{const el=document.createElement('div');el.className='page';el.dataset.i=i;
+  const P={i,el,id:n.id,src:n.src,tpl:n.tpl,key:book.id+':'+n.id,w:n.w||first.width,h:n.h||first.height,strokes:null,links:[]};pages.push(P);size(P);box.append(el);bind(P);io.observe(el)});
+ $('#count').textContent='/ '+pages.length;$('#goto').max=pages.length}
+async function relayout(i){undo=[];redo=[];sel=null;await layout();ui();go(Math.min(i,pages.length-1))}
+/* paper for added pages */
+function paper(g,w,h,tpl){g.fillStyle='#fff';g.fillRect(0,0,w,h);g.strokeStyle=g.fillStyle='#c3c7dd';g.lineWidth=.8;
+ if(tpl==='lined')for(let y=60;y<h-30;y+=26){g.beginPath();g.moveTo(36,y);g.lineTo(w-36,y);g.stroke()}
+ if(tpl==='dots')for(let y=36;y<h-24;y+=20)for(let x=36;x<w-30;x+=20){g.beginPath();g.arc(x,y,1,0,7);g.fill()}}
 function size(P){const w=Math.min(innerWidth-32,860)*zoom;P.el.style.width=w+'px';P.el.style.height=w*P.h/P.w+'px';P.k=w/P.w}
 function mk(P,cls){const c=document.createElement('canvas'),r=Math.min(devicePixelRatio||1,2,2400/(P.w*P.k));c.className=cls;c.width=P.w*P.k*r;c.height=P.h*P.k*r;c.getContext('2d').scale(P.k*r,P.k*r);return c}
 async function render(P){
  if(P.drawn||P.busy)return;P.busy=true;const d=doc;
  try{
-  const pg=await d.getPage(P.i+1),vp=pg.getViewport({scale:1});P.w=vp.width;P.h=vp.height;size(P);
-  P.strokes=P.strokes||(await db('ink','get',book.id+':'+P.i))?.s||[];
-  const base=mk(P,'pdf');await pg.render({canvasContext:base.getContext('2d'),viewport:vp}).promise;
-  P.links=(await pg.getAnnotations()).filter(a=>a.subtype==='Link').map(a=>{const r=vp.convertToViewportRectangle(a.rect);return{x1:Math.min(r[0],r[2]),x2:Math.max(r[0],r[2]),y1:Math.min(r[1],r[3]),y2:Math.max(r[1],r[3]),url:a.url,dest:a.dest}});
+  P.strokes=P.strokes||(await db('ink','get',P.key))?.s||[];
+  const pg=P.src>=0?await d.getPage(P.src+1):null,vp=pg?.getViewport({scale:1});if(vp){P.w=vp.width;P.h=vp.height;size(P)}
+  const base=mk(P,'pdf');
+  if(pg){await pg.render({canvasContext:base.getContext('2d'),viewport:vp}).promise;
+   P.links=(await pg.getAnnotations()).filter(a=>a.subtype==='Link').map(a=>{const r=vp.convertToViewportRectangle(a.rect);return{x1:Math.min(r[0],r[2]),x2:Math.max(r[0],r[2]),y1:Math.min(r[1],r[3]),y2:Math.max(r[1],r[3]),url:a.url,dest:a.dest}})}
+  else paper(base.getContext('2d'),P.w,P.h,P.tpl);
   if(d!==doc||!P.near)return;
   P.hl=mk(P,'hl');P.ink=mk(P,'ink');P.el.replaceChildren(base,P.hl,P.ink);P.drawn=true;paint(P)
  }finally{P.busy=false}}
@@ -240,17 +310,52 @@ function words(P,g,s){const b=tbox(P,s);g.globalAlpha=1;g.fillStyle=g.strokeStyl
 function line(g,s){const p=s.p;g.strokeStyle=s.c;g.globalAlpha=s.a;g.lineCap=g.lineJoin='round';
  if(s.t==='pen'&&s.a===1&&p.length>1){for(let i=1;i<p.length;i++){g.lineWidth=s.w*(.4+1.2*p[i][2]);g.beginPath();g.moveTo(p[i-1][0],p[i-1][1]);g.lineTo(p[i][0],p[i][1]);g.stroke()}}
  else{g.lineWidth=s.w;g.beginPath();g.moveTo(p[0][0],p[0][1]);p.forEach(q=>g.lineTo(q[0],q[1]));g.stroke()}}
-function paint(P){if(!P.drawn)return;for(const [c,t] of [[P.hl,'hl'],[P.ink,'pen']]){const g=c.getContext('2d');g.clearRect(0,0,P.w,P.h);P.strokes.forEach(s=>{if(s.t===t)line(g,s);else if(s.t==='text'&&t==='pen')words(P,g,s)});if(P.live?.t===t)line(g,P.live)}}
+const imgs=new Map;
+function picture(src){let m=imgs.get(src);if(!m){m=new Image;m.onload=()=>pages.forEach(paint);m.src=src;imgs.set(src,m)}return m}
+/* photos go underneath, then writing */
+function drawItems(P,g,types){if(types.includes('img'))P.strokes.forEach(s=>{if(s.t!=='img')return;const m=picture(s.src);if(m.complete&&m.naturalWidth){g.globalAlpha=1;g.drawImage(m,s.x,s.y,s.w,s.h)}});
+ P.strokes.forEach(s=>{if(s.t!=='img'&&types.includes(s.t))s.t==='text'?words(P,g,s):line(g,s)})}
+function paint(P){if(!P.drawn)return;for(const [c,types] of [[P.hl,['hl']],[P.ink,['img','pen','text']]]){const g=c.getContext('2d');g.clearRect(0,0,P.w,P.h);drawItems(P,g,types);if(P.live&&types.includes(P.live.t))line(g,P.live)}
+ const g=P.ink.getContext('2d');g.save();g.globalAlpha=1;g.strokeStyle='#4a55c7';g.lineWidth=1.5/P.k;g.setLineDash([6/P.k,4/P.k]);
+ if(P.loop){g.beginPath();P.loop.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke()}
+ if(sel?.P===P){const b=around(P,sel.items);if(b)g.strokeRect(b.x-5,b.y-5,b.w+10,b.h+10)}g.restore()}
+/* selecting, moving and resizing */
+let sel=null;
+function bounds(P,s){if(s.t==='img')return{x:s.x,y:s.y,w:s.w,h:s.h};if(s.t==='text'){const b=tbox(P,s);return{x:s.x,y:s.y,w:b.w,h:b.h}}
+ let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;for(const q of s.p){x1=Math.min(x1,q[0]);y1=Math.min(y1,q[1]);x2=Math.max(x2,q[0]);y2=Math.max(y2,q[1])}return{x:x1,y:y1,w:x2-x1,h:y2-y1}}
+function around(P,items){if(!items.length)return null;const b=items.map(s=>bounds(P,s)),x=Math.min(...b.map(r=>r.x)),y=Math.min(...b.map(r=>r.y));return{x,y,w:Math.max(...b.map(r=>r.x+r.w))-x,h:Math.max(...b.map(r=>r.y+r.h))-y}}
+const inBox=(b,x,y,pad=8)=>!!b&&x>=b.x-pad&&x<=b.x+b.w+pad&&y>=b.y-pad&&y<=b.y+b.h+pad;
+const topAt=(P,x,y)=>[...P.strokes].reverse().find(s=>s.p?s.p.some(q=>Math.hypot(q[0]-x,q[1]-y)<12):inBox(bounds(P,s),x,y,4));
+function inside(poly,x,y){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(a[1]>y!==b[1]>y&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function caught(P,poly){return P.strokes.filter(s=>{if(s.p)return s.p.filter(q=>inside(poly,q[0],q[1])).length>s.p.length/2;const b=bounds(P,s);return inside(poly,b.x+b.w/2,b.y+b.h/2)})}
+/* scale about (ox,oy) then move by (dx,dy) */
+function change(s,f,ox,oy,dx,dy){const X=v=>ox+(v-ox)*f+dx,Y=v=>oy+(v-oy)*f+dy;
+ if(s.p)return{...s,w:s.w*f,p:s.p.map(q=>[X(q[0]),Y(q[1]),q[2]])};
+ if(s.t==='img')return{...s,x:X(s.x),y:Y(s.y),w:s.w*f,h:s.h*f};
+ return{...s,x:X(s.x),y:Y(s.y),size:s.size*f}}
+function choose(P,items){const old=sel?.P;sel=items.length?{P,items}:null;if(old&&old!==P)paint(old);paint(P);ui()}
+function alter(fn){if(!sel)return;const {P,items}=sel,before=P.strokes,next=new Map(items.map(s=>[s,fn(s)]));
+ P.strokes=before.flatMap(s=>next.has(s)?(next.get(s)?[next.get(s)]:[]):[s]);sel={P,items:[...next.values()].filter(Boolean)};if(!sel.items.length)sel=null;paint(P);commit(P,before)}
+$$('[data-sel]').forEach(b=>b.onclick=()=>{const a=b.dataset.sel;if(a==='done'){const P=sel?.P;sel=null;if(P)paint(P);return ui()}
+ if(a==='delete')return alter(()=>null);const r=around(sel.P,sel.items),f=a==='bigger'?1.15:1/1.15;alter(s=>change(s,f,r.x,r.y,0,0))});
+$('#selcol').onchange=e=>alter(s=>s.t==='img'?s:{...s,c:e.target.value});
+/* shapes are saved as ordinary pen lines, so erasing and exporting just work */
+function shapePoints(kind,a,b){const seg=(p,q)=>{const n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/4));return Array.from({length:n+1},(_,i)=>[p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n,.5])};
+ if(kind==='line')return seg(a,b);
+ if(kind==='rect'){const c=[a,[b[0],a[1]],b,[a[0],b[1]],a];return c.slice(1).flatMap((q,i)=>seg(c[i],q))}
+ const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2,rx=Math.abs(b[0]-a[0])/2,ry=Math.abs(b[1]-a[1])/2;
+ return Array.from({length:73},(_,i)=>[cx+rx*Math.cos(i/72*2*Math.PI),cy+ry*Math.sin(i/72*2*Math.PI),.5])}
 let chain=Promise.resolve();const lock=f=>{const r=chain.then(f);chain=r.catch(()=>{});return r};
-const save=P=>{const key=book.id+':'+P.i,s=P.strokes;return lock(async()=>{const o=await db('ink','get',key);await db('ink','put',{s,t:Math.max(Date.now(),(o?.t||0)+1),base:o?.base},key)}).then(soon,()=>toast("Couldn't save. The device may be out of space."))};
+const save=P=>{const key=P.key,s=P.strokes;return lock(async()=>{const o=await db('ink','get',key);await db('ink','put',{s,t:Math.max(Date.now(),(o?.t||0)+1),base:o?.base},key)}).then(soon,()=>toast("Couldn't save. The device may be out of space."))};
 function commit(P,before){undo.push({P,before,after:P.strokes});if(undo.length>200)undo.shift();redo=[];save(P);ui()}
-function step(from,to,key){const a=from.pop();if(!a)return;to.push(a);a.P.strokes=a[key];paint(a.P);save(a.P);ui()}
+function step(from,to,key){const a=from.pop();if(!a)return;sel=null;to.push(a);a.P.strokes=a[key];paint(a.P);save(a.P);ui()}
 $('#undo').onclick=()=>step(undo,redo,'before');$('#redo').onclick=()=>step(redo,undo,'after');
 
 function erase(P,x,y){const r=S.esize/P.k,out=[];let hit=false;
  const near=(a,b,w)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<r+w/2};
  const box=hitText(P,x,y,r);
  for(const s of P.strokes){
+  if(s.t==='img'){out.push(s);continue}
   if(s.t==='text'){if(s===box)hit=true;else out.push(s);continue}
   const touched=s.p.some((q,i)=>near(s.p[Math.max(0,i-1)],q,s.w));
   if(!touched){out.push(s);continue}hit=true;
@@ -261,14 +366,14 @@ function erase(P,x,y){const r=S.esize/P.k,out=[];let hit=false;
  if(hit){P.strokes=out;paint(P)}}
 
 let trail=[];
-async function jump(id,page){const b=await db('books','get',id);if(!b||b.deleted)return false;await open(b);go(Math.min(page,doc.numPages)-1);return true}
+async function jump(id,page){const b=await db('books','get',id);if(!b||b.deleted)return false;await open(b);go(Math.min(page,pages.length)-1);return true}
 $('#return').onclick=async()=>{const t=trail.pop();if(t)await jump(t.id,t.page);$('#return').hidden=!trail.length};
 async function follow(P,x,y){const t=hitText(P,x,y);
  if(t?.link){const from={id:book.id,page:+$('#goto').value};
   if(await jump(t.link.id,t.link.page)){trail.push(from);$('#return').hidden=false}else toast('That notebook has been removed from your shelf.');return}
  const l=P.links.find(l=>x>=l.x1&&x<=l.x2&&y>=l.y1&&y<=l.y2);if(!l)return;
  if(l.url)return toast('Open link:',l.url);
- try{const d=typeof l.dest==='string'?await doc.getDestination(l.dest):l.dest;go(typeof d[0]==='object'?await doc.getPageIndex(d[0]):d[0])}catch(e){toast("That link doesn't point to a page.")}}
+ try{const d=typeof l.dest==='string'?await doc.getDestination(l.dest):l.dest;const k=typeof d[0]==='object'?await doc.getPageIndex(d[0]):d[0];go(pages.findIndex(P=>P.id===k))}catch(e){toast("That link doesn't point to a page.")}}
 function go(i){const P=pages[i];if(!P)return;window.scrollTo(0,P.el.getBoundingClientRect().top+scrollY-$('header').offsetHeight-8)}
 
 async function editText(P,old,x,y){
@@ -294,28 +399,40 @@ function bind(P){const el=P.el;let id=null,before,start,mode,grab,moved;
  el.addEventListener('pointerdown',e=>{
   if(id!==null||!P.drawn||e.button>0&&e.button!==5)return;
   const finger=e.pointerType==='touch';
-  mode=S.tool==='text'?'text':S.tool==='hand'||(finger&&!S.finger)?'tap':(e.buttons&32?'erase':S.tool);
+  const q=at(e),onSel=S.tool==='lasso'&&sel?.P===P&&inBox(around(P,sel.items),q[0],q[1]);
+  mode=S.tool==='text'?'text':S.tool==='hand'||(finger&&!S.finger&&!onSel)?'tap':(e.buttons&32?'erase':S.tool);
   id=e.pointerId;start=[e.clientX,e.clientY];
   if(mode==='tap')return;
   if(mode==='text'){const p=at(e),s=hitText(P,p[0],p[1]);before=P.strokes;moved=false;grab=s?{s,now:s,dx:p[0]-s.x,dy:p[1]-s.y}:null;el.setPointerCapture(id);return}
   e.preventDefault();el.setPointerCapture(id);before=P.strokes;const p=at(e);
-  if(mode==='erase')erase(P,p[0],p[1]);else{const o=S[mode];P.live={t:mode,c:o.c,w:o.w,a:o.a,p:[p]};paint(P)}});
+  if(mode==='lasso'){if(onSel){grab={from:p,items:sel.items,now:sel.items};moved=false}else{grab=null;P.loop=[p];choose(P,[])}return}
+  if(mode==='erase'){sel=null;erase(P,p[0],p[1])}else{const o=mode==='shape'?S.pen:S[mode];grab={from:p};P.live={t:mode==='shape'?'pen':mode,c:o.c,w:o.w,a:o.a,p:[p]};paint(P)}});
  el.addEventListener('pointermove',e=>{if(e.pointerId!==id||mode==='tap')return;
   if(mode==='text'){if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>8)moved=true;
    if(grab&&moved){const p=at(e),n={...grab.s,x:Math.max(0,Math.min(P.w-30,p[0]-grab.dx)),y:Math.max(0,Math.min(P.h-20,p[1]-grab.dy))};P.strokes=P.strokes.map(s=>s===grab.now?n:s);grab.now=n;paint(P)}return}
+  if(mode==='lasso'){const p=at(e);
+   if(grab){const dx=p[0]-grab.from[0],dy=p[1]-grab.from[1];if(!moved&&Math.hypot(dx,dy)<3)return;moved=true;
+    const next=grab.items.map(s=>change(s,1,0,0,dx,dy)),map=new Map(grab.now.map((s,i)=>[s,next[i]]));P.strokes=P.strokes.map(s=>map.get(s)||s);grab.now=next;sel={P,items:next}}
+   else P.loop?.push(p);
+   paint(P);return}
+  if(mode==='shape'){if(P.live){P.live.p=shapePoints(S.shape,grab.from,at(e));paint(P)}return}
   for(const c of (e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])){const p=at(c);
    if(mode==='erase')erase(P,p[0],p[1]);else P.live?.p.push(p)}
   if(mode!=='erase')paint(P)});
  const end=e=>{if(e.pointerId!==id)return;id=null;
-  if(mode==='tap'){if(e.type==='pointerup'&&Math.hypot(e.clientX-start[0],e.clientY-start[1])<9){const p=at(e);follow(P,p[0],p[1])}return}
+  if(mode==='tap'){if(e.type==='pointerup'&&Math.hypot(e.clientX-start[0],e.clientY-start[1])<9){const p=at(e);if(S.tool==='lasso'){const t=topAt(P,p[0],p[1]);choose(P,t?[t]:[])}else follow(P,p[0],p[1])}return}
   if(mode==='text'){
    if(grab&&moved){commit(P,before)}else if(e.type==='pointerup'&&!moved){const p=at(e);editText(P,grab?.s,p[0],p[1])}return}
+  if(mode==='lasso'){if(grab){if(moved)commit(P,before);return}
+   const loop=P.loop||[];P.loop=null;if(e.type!=='pointerup'){paint(P);return}
+   const b=around(P,[{p:loop}]);if(!b||b.w<6&&b.h<6){const t=topAt(P,loop[0][0],loop[0][1]);choose(P,t?[t]:[])}else choose(P,caught(P,loop));return}
   if(mode==='erase'){if(P.strokes!==before)commit(P,before);return}
   if(P.live){const s=P.live;P.live=null;if(s.p.length===1)s.p.push([s.p[0][0]+.1,s.p[0][1],s.p[0][2]]);P.strokes=[...P.strokes,s];paint(P);commit(P,before)}};
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
  /* stop Apple Pencil from scrolling the page while writing */
  for(const n of ['touchstart','touchmove'])el.addEventListener(n,e=>{const t=e.changedTouches[0],r=el.getBoundingClientRect();
   if(S.tool==='text'){if(P.drawn&&hitText(P,(t.clientX-r.left)/P.k,(t.clientY-r.top)/P.k))e.preventDefault()}
+  else if(S.tool==='lasso'&&sel?.P===P&&inBox(around(P,sel.items),(t.clientX-r.left)/P.k,(t.clientY-r.top)/P.k))e.preventDefault()
   else if(S.tool!=='hand'&&[...e.changedTouches].some(t=>t.touchType==='stylus'))e.preventDefault()},{passive:false})}
 addEventListener('pointerover',e=>{if(e.pointerType==='pen'){penSeen=true;ui()}else if(e.pointerType==='touch'&&penSeen){penSeen=false;ui()}},true);
 
@@ -325,25 +442,76 @@ function ui(){
  $$('[data-erase]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.erase===S.erase));
  $('#finger').setAttribute('aria-pressed',S.finger);
  document.body.classList.toggle('nopan',!['hand','text'].includes(S.tool)&&(S.finger||penSeen));
- const draw=S.tool==='pen'||S.tool==='hl',o=S[S.tool];
+ const draw=['pen','hl','shape'].includes(S.tool),o=S.tool==='shape'?S.pen:S[S.tool];
+ $('#shopts').hidden=S.tool!=='shape';$$('[data-shape]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shape===S.shape));
+ $('#sopts').hidden=!sel;
  $('#opts').hidden=!draw;$('#eopts').hidden=S.tool!=='erase';$('#esize').value=S.esize;
  if(draw){$('#custom').value=o.c;$('#width').value=o.w;$('#alpha').value=o.a;$$('#colours button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===o.c))}
  $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length;keep()}
-$$('[data-tool]').forEach(b=>b.onclick=()=>{S.tool=b.dataset.tool;ui();toast(b.title)});
+$$('[data-tool]').forEach(b=>b.onclick=()=>{if(sel){const P=sel.P;sel=null;paint(P)}S.tool=b.dataset.tool;ui();toast(b.title)});
+$$('[data-shape]').forEach(b=>b.onclick=()=>{S.shape=b.dataset.shape;ui()});
+const inkOf=()=>S.tool==='shape'?S.pen:S[S.tool];
 $$('[data-erase]').forEach(b=>b.onclick=()=>{S.erase=b.dataset.erase;ui()});
 $('#finger').onclick=()=>{S.finger=!S.finger;ui()};
-for(const c of COLOURS){const b=document.createElement('button');b.className='sw';b.dataset.c=c;b.style.background=c;b.setAttribute('aria-label','Colour '+c);b.onclick=()=>{S[S.tool].c=c;ui()};$('#colours').append(b)}
-$('#custom').oninput=e=>{S[S.tool].c=e.target.value;ui()};
-$('#width').oninput=e=>{S[S.tool].w=+e.target.value;keep()};
-$('#alpha').oninput=e=>{S[S.tool].a=+e.target.value;keep()};
+for(const c of COLOURS){const b=document.createElement('button');b.className='sw';b.dataset.c=c;b.style.background=c;b.setAttribute('aria-label','Colour '+c);b.onclick=()=>{inkOf().c=c;ui()};$('#colours').append(b)}
+$('#custom').oninput=e=>{inkOf().c=e.target.value;ui()};
+$('#width').oninput=e=>{inkOf().w=+e.target.value;keep()};
+$('#alpha').oninput=e=>{inkOf().a=+e.target.value;keep()};
 $('#esize').oninput=e=>{S.esize=+e.target.value;keep()};
 function favs(){const box=$('#favs');box.textContent='';S.favs.forEach(f=>{const b=document.createElement('button');b.textContent='● '+f.w;b.style.color=f.c;b.style.background='#fff';b.setAttribute('aria-label','Favourite '+(f.t==='hl'?'highlighter':'pen'));b.onclick=()=>{S.tool=f.t;S[f.t]={c:f.c,w:f.w,a:f.a};ui()};box.append(b)})}
-$('#fav').onclick=()=>{S.favs=[...S.favs,{t:S.tool,...S[S.tool]}].slice(-5);favs();keep()};
+$('#fav').onclick=()=>{S.favs=[...S.favs,{t:S.tool==='shape'?'pen':S.tool,...inkOf()}].slice(-5);favs();keep()};
 async function setZoom(z){const i=+$('#goto').value-1;zoom=Math.max(.5,Math.min(3,z));for(const P of pages){size(P);drop(P)}io.disconnect();pages.forEach(P=>io.observe(P.el));go(i)}
 $('#zin').onclick=()=>setZoom(zoom*1.25);$('#zout').onclick=()=>setZoom(zoom/1.25);
 $('#goto').onchange=e=>go(e.target.value-1);
 addEventListener('scroll',()=>{if($('#reader').hidden||document.activeElement===$('#goto'))return;const y=$('header').offsetHeight+80,P=pages.find(P=>P.el.getBoundingClientRect().bottom>y);if(P)$('#goto').value=P.i+1},{passive:true});
-$('#back').onclick=()=>{trail=[];$('#return').hidden=true;io.disconnect();$('#pages').textContent='';$('#reader').hidden=true;$('#home').hidden=false;shelf()};
+$('#back').onclick=()=>{trail=[];sel=null;full(false);$('#return').hidden=true;io.disconnect();$('#pages').textContent='';$('#reader').hidden=true;$('#home').hidden=false;shelf()};
+
+/* full screen writing */
+function full(on){document.body.classList.toggle('focus',on);$('#mini').hidden=!on}
+$('#full').onclick=()=>full(true);$('#unfull').onclick=()=>full(false);$('#miniundo').onclick=()=>$('#undo').click();
+/* stickers and photos */
+const current=()=>pages[Math.max(0,Math.min(pages.length-1,(+$('#goto').value||1)-1))];
+async function place(make){const P=current();if(!P)return;if(!P.strokes)P.strokes=(await db('ink','get',P.key))?.s||[];
+ const r=P.el.getBoundingClientRect(),mid=(Math.max(r.top,$('header').offsetHeight)+Math.min(r.bottom,innerHeight))/2;
+ const item=make(P,P.w/2,Math.max(40,Math.min(P.h-40,(mid-r.top)/P.k))),before=P.strokes;
+ P.strokes=[...before,item];S.tool='lasso';commit(P,before);choose(P,[item]);toast('Drag it to where you want it.')}
+for(const e of ['⭐','❤️','✅','📌','🌸','🌈','☀️','🌙','☕','📚','🎉','🎂','✈️','🏃','💧','🐾','🍎','💡','❗','🦋']){const b=document.createElement('button');b.type='button';b.textContent=e;b.setAttribute('aria-label','Sticker '+e);
+ b.onclick=()=>{$('#kdlg').close();place((P,x,y)=>({t:'text',v:e,x:x-28,y:y-28,c:'#000000',size:48,link:null,n:uid()}))};$('#stickers').append(b)}
+$('#stick').onclick=()=>$('#kdlg').showModal();$('#photo').onclick=()=>$('#pfile').click();
+$('#pfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#kdlg').close();
+ try{const url=URL.createObjectURL(f),m=new Image;m.src=url;await m.decode();
+  const k=Math.min(1,1200/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.round(m.width*k);c.height=Math.round(m.height*k);
+  const g=c.getContext('2d');g.drawImage(m,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  let src=f.type==='image/png'?c.toDataURL('image/png'):'';if(!src||src.length>8e5){g.globalCompositeOperation='destination-over';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);src=c.toDataURL('image/jpeg',.82)}
+  place((P,x,y)=>{const w=Math.min(P.w*.5,c.width),h=w*c.height/c.width;return{t:'img',x:x-w/2,y:Math.max(0,y-h/2),w,h,src}})
+ }catch(err){toast("That picture couldn't be opened.")}};
+/* pages, bookmarks, extra pages */
+let marksOnly=false,tio;
+async function thumb(c,P){const d=doc,strokes=P.strokes||(await db('ink','get',P.key))?.s||[];let w=P.w,h=P.h,pg=null;
+ if(P.src>=0){pg=await d.getPage(P.src+1);const v=pg.getViewport({scale:1});w=v.width;h=v.height}
+ const k=200/w;c.width=200;c.height=h*k;const g=c.getContext('2d');
+ if(pg)await pg.render({canvasContext:g,viewport:pg.getViewport({scale:k})}).promise;
+ g.save();g.scale(k,k);if(!pg)paper(g,w,h,P.tpl);
+ const Q={w,h,strokes};g.globalCompositeOperation='multiply';drawItems(Q,g,['hl']);g.globalCompositeOperation='source-over';drawItems(Q,g,['img','pen','text']);g.restore()}
+function panel(){const box=$('#thumbs'),marks=book.marks||[],here=current();tio?.disconnect();box.textContent='';
+ tio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){tio.unobserve(e.target);thumb(e.target,pages[e.target.dataset.i]).catch(()=>{})}}),{root:$('#pdlg'),rootMargin:'200px'});
+ const list=pages.filter(P=>!marksOnly||marks.includes(P.id));
+ for(const P of list){const b=document.createElement('button');b.type='button';b.className=P===here?'here':'';const c=document.createElement('canvas');c.width=200;c.height=200*P.h/P.w;c.dataset.i=P.i;
+  b.append(c,(marks.includes(P.id)?'★ ':'')+(P.i+1));b.onclick=()=>{$('#pdlg').close();go(P.i)};box.append(b);tio.observe(c)}
+ $('#nomarks').hidden=!(marksOnly&&!list.length);
+ $('#mark').textContent=marks.includes(here.id)?'★ Remove bookmark from page '+(here.i+1):'☆ Bookmark page '+(here.i+1);
+ $('#delpage').disabled=typeof here.id==='number';
+ $('#tall').setAttribute('aria-pressed',!marksOnly);$('#tmarks').setAttribute('aria-pressed',marksOnly)}
+$('#pagesb').onclick=()=>{$('#pdlg').showModal();panel()};
+$('#tall').onclick=()=>{marksOnly=false;panel()};$('#tmarks').onclick=()=>{marksOnly=true;panel()};
+$('#mark').onclick=async()=>{const id=current().id,m=book.marks||[];await saveMeta(book.id,{marks:m.includes(id)?m.filter(x=>x!==id):[...m,id]});panel()};
+async function addPage(copy,tpl){const P=current(),id=uid(),order=[...orderOf(book)];
+ const entry=copy?{id,src:P.src,tpl:P.tpl,w:P.w,h:P.h}:{id,src:-1,tpl,w:P.w,h:P.h};
+ if(copy){const strokes=P.strokes||(await db('ink','get',P.key))?.s||[];if(strokes.length)await db('ink','put',{s:strokes,t:Date.now()},book.id+':'+id)}
+ order.splice(P.i+1,0,entry);await saveMeta(book.id,{order});$('#pdlg').close();await relayout(P.i+1);toast('Page added.')}
+$('#dup').onclick=()=>addPage(true);$$('[data-tpl]').forEach(b=>b.onclick=()=>addPage(false,b.dataset.tpl));
+$('#delpage').onclick=async e=>{const b=e.currentTarget,P=current();if(b.dataset.sure!==P.key){b.dataset.sure=P.key;b.textContent='Tap again to delete page '+(P.i+1);return}
+ b.textContent='Delete added page';delete b.dataset.sure;await saveMeta(book.id,{order:orderOf(book).filter(n=>n.id!==P.id)});$('#pdlg').close();relayout(P.i)};
 
 /* Dropbox sync: only works on your own web address (see APP_KEY) */
 /* the preview can't sync or save files, only the website can */
@@ -385,7 +553,19 @@ async function put(name,blob,rev){
 const putJSON=(name,data,rev)=>put(name,new Blob([JSON.stringify(data)]),rev);
 /* if both devices changed a page, keep the writing from both */
 function both(a,b){const m=new Map;for(const x of [...b,...a])m.set(JSON.stringify(x),x);return[...m.values()]}
-function refresh(id,i,strokes){if(book?.id!==id||!pages[i])return;const P=pages[i];P.strokes=strokes;undo=undo.filter(a=>a.P!==P);redo=redo.filter(a=>a.P!==P);paint(P);ui()}
+function refresh(id,i,strokes){const P=book?.id===id&&pages.find(P=>P.id===i);if(!P)return;if(sel?.P===P)sel=null;P.strokes=strokes;undo=undo.filter(a=>a.P!==P);redo=redo.filter(a=>a.P!==P);paint(P);ui()}
+/* page order, bookmarks and folder */
+async function mergeMeta(id,m){let moved=false;const out=await lock(async()=>{const b=await db('books','get',id);if(!b||b.deleted)return null;
+  if(m?.mt&&m.mt!==b.mb){const before=JSON.stringify(orderOf(b));
+   if(b.mt&&b.mt!==b.mb){const order=[...orderOf({...b,order:m.order})];
+     orderOf(b).forEach((n,i,all)=>{if(order.some(o=>o.id===n.id))return;const at=order.findIndex(o=>o.id===all[i-1]?.id);order.splice(at<0?order.length:at+1,0,n)});
+     Object.assign(b,{order,marks:[...new Set([...(m.marks||[]),...(b.marks||[])])],mt:Date.now()})}
+   else Object.assign(b,{order:m.order,marks:m.marks,folder:m.folder,mt:m.mt});
+   b.mb=m.mt;moved=before!==JSON.stringify(orderOf(b));await db('books','put',b,id);
+   if(book?.id===id)Object.assign(book,{order:b.order,marks:b.marks,folder:b.folder,mt:b.mt,mb:b.mb})}
+  return b});
+ if(moved&&book?.id===id&&!$('#reader').hidden)await relayout(+$('#goto').value-1);
+ return out}
 async function syncBook(id,L,files){
  const meta=files.get(id+'.json'),pdf=files.get(id+'.pdf');
  let R=meta&&(!L||L.etag!==meta.rev)?await(await fetchFile(id+'.json')).json():null;
@@ -394,10 +574,12 @@ async function syncBook(id,L,files){
   if(!R?.deleted&&meta&&L?.etag!==meta.rev)R=await(await fetchFile(id+'.json')).json();
   if(meta&&!(R?R.deleted:!pdf))await putJSON(id+'.json',{id,deleted:true},meta.rev);
   if(pdf)await rpc('delete_v2',{path:'/'+id+'.pdf'},[409]);return}
- if(!L){if(!R||!pdf)return;L={id,name:R.name,pages:R.pages,data:await(await fetchFile(id+'.pdf')).arrayBuffer()};await db('books','put',L,id)}
+ if(!L){if(!R||!pdf)return;L={id,name:R.name,pages:R.pages,data:await(await fetchFile(id+'.pdf')).arrayBuffer(),...R.meta,mb:R.meta?.mt};await db('books','put',L,id)}
  if(!pdf)await put(id+'.pdf',new Blob([L.data]));
  const ink={};let push=!meta;
- for(let i=0;i<L.pages;i++)await lock(async()=>{
+ const M=await mergeMeta(id,R?.meta);if(!M)return;if(M.mt!==M.mb)push=true;
+ const nums=new Set(orderOf(M).map(n=>n.id));
+ for(const i of nums)await lock(async()=>{
   const key=id+':'+i,r=R?.ink[i];let c=await db('ink','get',key);
   if(r&&r.t!==c?.base){
    const mine=c&&c.t!==c.base;
@@ -405,9 +587,10 @@ async function syncBook(id,L,files){
    await db('ink','put',c,key);refresh(id,i,c.s)}
   if(c){ink[i]={s:c.s,t:c.t};if(c.t!==c.base)push=true}});
  let etag=meta?.rev;
- if(push){const item=await putJSON(id+'.json',{id,name:L.name,pages:L.pages,ink},etag);
+ if(push){const item=await putJSON(id+'.json',{id,name:L.name,pages:L.pages,ink,meta:{order:M.order,marks:M.marks,folder:M.folder,mt:M.mt}},etag);
   if(!item){again=true;return}etag=item.rev;
-  for(const i in ink)await lock(async()=>{const c=await db('ink','get',id+':'+i);if(c)await db('ink','put',{...c,base:ink[i].t},id+':'+i)})}
+  await lock(async()=>{const b=await db('books','get',id);if(b&&!b.deleted)await db('books','put',{...b,mb:M.mt},id)});
+  for(const i of nums)if(ink[i])await lock(async()=>{const c=await db('ink','get',id+':'+i);if(c)await db('ink','put',{...c,base:ink[i].t},id+':'+i)})}
  const now=await db('books','get',id);if(now&&!now.deleted)await db('books','put',{...now,etag},id)}
 async function sync(){
  if(!APP_KEY||!auth)return;if(syncing){again=true;return}
@@ -442,16 +625,27 @@ async function startSync(){
 
 /* export: the original PDF with writing layered on top, so its links still work */
 function layer(P,types){const r=Math.min(2.5,2600/Math.max(P.w,P.h)),c=document.createElement('canvas');c.width=P.w*r;c.height=P.h*r;const g=c.getContext('2d');g.scale(r,r);
- P.strokes.forEach(s=>{if(!types.includes(s.t))return;s.t==='text'?words(P,g,s):line(g,s)});return c.toDataURL('image/png')}
+ drawItems(P,g,types);return c.toDataURL('image/png')}
+/* a copy of an original page that can be drawn on separately, keeping its links */
+function twin(out,page){const N=n=>PDFLib.PDFName.of(n),ctx=out.context,from=page.node,node=from.clone(ctx),res=from.Resources(),c=from.Contents();
+ node.set(N('MediaBox'),from.MediaBox());if(from.CropBox())node.set(N('CropBox'),from.CropBox());if(from.Rotate())node.set(N('Rotate'),from.Rotate());
+ if(c instanceof PDFLib.PDFArray)node.set(N('Contents'),ctx.obj(c.asArray()));
+ if(res){const r=res.clone(ctx);for(const k of ['XObject','ExtGState','Font']){const d=r.lookup(N(k));if(d)r.set(N(k),d.clone(ctx))}node.set(N('Resources'),r)}
+ return PDFLib.PDFPage.of(node,ctx.register(node),out)}
 async function buildPDF(b,d){
  await chain;
- const out=await PDFLib.PDFDocument.load(b.data.slice(0)),sheets=out.getPages();
- for(let i=0;i<d.numPages;i++){
-  const strokes=(await db('ink','get',b.id+':'+i))?.s;if(!strokes?.length)continue;
-  const pg=await d.getPage(i+1),vp=pg.getViewport({scale:1}),[x,y]=vp.convertToPdfPoint(0,vp.height),P={w:vp.width,h:vp.height,strokes};
-  for(const [types,blendMode] of [[['hl'],PDFLib.BlendMode.Multiply],[['pen','text'],PDFLib.BlendMode.Normal]]){
+ const out=await PDFLib.PDFDocument.load(b.data.slice(0)),originals=out.getPages(),order=orderOf(b);
+ const extra=order.map(n=>typeof n.id==='number'?null:n.src>=0?twin(out,originals[n.src]):[n.w,n.h]);
+ extra.forEach((page,i)=>{if(page)out.insertPage(i,page)});
+ const sheets=out.getPages();
+ for(let i=0;i<order.length;i++){const n=order[i],strokes=(await db('ink','get',b.id+':'+n.id))?.s||[];
+  let w=n.w,h=n.h,x=0,y=0,turn=0;
+  if(n.src>=0){const vp=(await d.getPage(n.src+1)).getViewport({scale:1});w=vp.width;h=vp.height;turn=vp.rotation;[x,y]=vp.convertToPdfPoint(0,vp.height)}
+  else if(n.tpl!=='plain'){const c=document.createElement('canvas');c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.scale(2,2);paper(g,w,h,n.tpl);sheets[i].drawImage(await out.embedPng(c.toDataURL('image/png')),{x:0,y:0,width:w,height:h})}
+  const P={w,h,strokes};await Promise.all(strokes.filter(s=>s.t==='img').map(s=>picture(s.src).decode().catch(()=>{})));
+  for(const [types,blendMode] of [[['hl'],PDFLib.BlendMode.Multiply],[['img','pen','text'],PDFLib.BlendMode.Normal]]){
    if(!strokes.some(s=>types.includes(s.t)))continue;
-   sheets[i].drawImage(await out.embedPng(layer(P,types)),{x,y,width:vp.width,height:vp.height,rotate:PDFLib.degrees(vp.rotation),blendMode})}}
+   sheets[i].drawImage(await out.embedPng(layer(P,types)),{x,y,width:w,height:h,rotate:PDFLib.degrees(turn),blendMode})}}
  return out.save()}
 let ready;
 $('#export').onclick=async()=>{
